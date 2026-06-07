@@ -6,6 +6,20 @@ This is a blueprint for a real-time gaming leaderboard with automated weekly pri
 
 This repository holds the **Technical Design & Development Roadmap (RFC)**. It maps out the full architecture before implementation begins.
 
+## Live Demo & Cloud Deployment
+
+This system is deployed live and running globally on cloud services.
+
+- **Client (React SPA)**: [https://leaderboard-system-eta.vercel.app/](https://leaderboard-system-eta.vercel.app/) deployed via Vercel.
+- **Server (Node API & Worker)**: [https://leaderboard-system-1t5a.onrender.com/](https://leaderboard-system-1t5a.onrender.com/) deployed via Render.
+
+**Managed Databases:**
+- **PostgreSQL**: [Neon.tech](https://neon.tech/) (Handles ACID transactional money and identities)
+- **Redis**: [Upstash](https://upstash.com/) (Handles live leaderboard ZSETs and BullMQ queues)
+- **MongoDB**: [MongoDB Atlas](https://www.mongodb.com/atlas) (Handles high-volume game earning events telemetry)
+
+---
+
 ## 📐 Technical Design & Development Roadmap (RFC)
 
 > **➡️ [Read the full RFC: `docs/RFC.md`](./docs/RFC.md)**
