@@ -1,6 +1,6 @@
 // LeaderboardHeader - displays the current week number, live prize pool,
 // and a countdown to the next weekly reset (RFC §4.1).
-// My addition: I added this missing header component for showing week, pool, and reset countdown.
+// My addition: enhanced with dot separators, blinking countdown dot, and Top 100 stat.
 import { memo, useEffect, useState } from 'react';
 
 interface LeaderboardHeaderProps {
@@ -45,7 +45,10 @@ function LeaderboardHeaderBase({ weekNo, prizePoolCents }: LeaderboardHeaderProp
 
   return (
     <header className="lb-header glass">
-      <div className="lb-header__title">🏆 Weekly Leaderboard</div>
+      <div className="lb-header__title">
+        <span className="lb-header__title-icon">🏆</span>
+        Weekly Leaderboard
+      </div>
       <div className="lb-header__meta">
         {weekNo != null && (
           <span className="lb-header__stat">
@@ -53,17 +56,28 @@ function LeaderboardHeaderBase({ weekNo, prizePoolCents }: LeaderboardHeaderProp
             <span className="lb-header__stat-value">#{weekNo}</span>
           </span>
         )}
+
+        {weekNo != null && <span className="lb-header__dot" aria-hidden="true" />}
+
         {prizePoolCents != null && (
           <span className="lb-header__stat">
-            <span>Prize pool</span>
+            <span>Prize Pool</span>
             <span className="lb-header__stat-value lb-header__stat-value--pool">
               {formatPool(prizePoolCents)}
             </span>
           </span>
         )}
-        <span className="lb-header__stat lb-header__countdown">
-          <span>Resets in</span>
-          <span className="lb-header__stat-value">{formatCountdown(remaining)}</span>
+
+        <span className="lb-header__dot" aria-hidden="true" />
+
+        <span className="lb-header__stat">
+          <span>Top 100</span>
+          <span className="lb-header__stat-value">Players</span>
+        </span>
+
+        <span className="lb-header__countdown" aria-label="Time until next weekly reset">
+          <span className="lb-header__countdown-dot" aria-hidden="true" />
+          {formatCountdown(remaining)}
         </span>
       </div>
     </header>

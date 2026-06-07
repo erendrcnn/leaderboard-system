@@ -7,20 +7,34 @@ interface LeaderboardListProps {
   entries: LeaderboardEntry[];
   selfRank?: number;
   rowHeight?: number;
+  prizePoolCents?: number;
 }
 
 interface RowProps {
   entries: LeaderboardEntry[];
   selfRank?: number;
+  prizePoolCents?: number;
 }
 
-const Row = ({ index, style, entries, selfRank }: RowComponentProps<RowProps>) => {
+const Row = ({ index, style, entries, selfRank, prizePoolCents }: RowComponentProps<RowProps>) => {
   const entry = entries[index];
   if (!entry) return null;
-  return <LeaderboardRow entry={entry} isSelf={entry.rank === selfRank} style={style} />;
+  return (
+    <LeaderboardRow
+      entry={entry}
+      isSelf={entry.rank === selfRank}
+      style={style}
+      prizePoolCents={prizePoolCents}
+    />
+  );
 };
 
-export function LeaderboardList({ entries, selfRank, rowHeight = 56 }: LeaderboardListProps) {
+export function LeaderboardList({
+  entries,
+  selfRank,
+  rowHeight = 52,
+  prizePoolCents,
+}: LeaderboardListProps) {
   const containerRef = useRef<HTMLDivElement>(null);
   const [height, setHeight] = useState(600); // initial fallback
 
@@ -46,7 +60,7 @@ export function LeaderboardList({ entries, selfRank, rowHeight = 56 }: Leaderboa
         rowCount={entries.length}
         rowHeight={rowHeight}
         rowComponent={Row}
-        rowProps={{ entries, selfRank }}
+        rowProps={{ entries, selfRank, prizePoolCents }}
         style={{
           height: height,
           width: '100%',
