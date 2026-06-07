@@ -10,6 +10,7 @@ import {
   prizeDistribution,
   leaderboardReset,
 } from './worker/processors.js';
+import { logger } from './utils/logger.js';
 
 interface WeekJob {
   weekNo: number;
@@ -59,7 +60,7 @@ async function main(): Promise<void> {
     });
   }
 
-  console.log('👷 Worker tier online — consuming all four queues');
+  logger.info('👷 Worker tier online — consuming all four queues');
 
   const shutdown = async (): Promise<void> => {
     await Promise.all(workers.map((w) => w.close()));
@@ -74,7 +75,7 @@ const isMain = process.argv[1]?.endsWith('worker.ts') || process.argv[1]?.endsWi
 if (isMain) {
   main().catch((err) => {
     // bearer:disable javascript_lang_logger_leak
-    console.error('Fatal worker boot error:', err);
+    logger.error({ err }, 'Fatal worker boot error');
     process.exit(1);
   });
 }

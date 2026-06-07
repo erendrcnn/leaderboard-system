@@ -2,6 +2,7 @@
 // All hot-path leaderboard reads are O(log N) and never touch PostgreSQL.
 import { redis, KEYS } from '../redis/client.js';
 import { pool } from '../db/postgres.js';
+import { logger } from '../utils/logger.js';
 
 export interface LeaderboardEntry {
   playerId: string;
@@ -101,8 +102,7 @@ async function augmentWithUsernames(
       });
     }
   } catch (err) {
-    // bearer:disable javascript_lang_logger_leak
-    console.error('Failed to fetch usernames for leaderboard:', err);
+    logger.error({ err }, 'Failed to fetch usernames for leaderboard');
   }
 }
 

@@ -1,7 +1,9 @@
 // AI-assisted (Claude): twelve-factor config loader validated with zod.
 // Human override: fail fast on missing/invalid env so misconfiguration never
 //                 reaches the hot path; money-related rates parsed as numbers.
+import 'dotenv/config';
 import { z } from 'zod';
+import { logger } from '../utils/logger.js';
 
 const envSchema = z.object({
   NODE_ENV: z.enum(['development', 'test', 'production']).default('development'),
@@ -35,8 +37,11 @@ const parsed = envSchema.safeParse(process.env);
 
 if (!parsed.success) {
   // bearer:disable javascript_lang_logger_leak
-  console.error('❌ Invalid environment configuration:', parsed.error.flatten().fieldErrors);
-  throw new Error('Invalid environment configuration');
+  logger.error(
+    { errors: parsed.error.flatten().fieldErrors },
+    '❌ Invalid environment configuration',
+  );
+  process.exit(1);
 }
 
 export const config = parsed.data;

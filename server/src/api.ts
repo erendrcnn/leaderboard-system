@@ -9,6 +9,8 @@ import { config } from './config/index.js';
 import { router } from './routes/index.js';
 import { eventsRouter } from './routes/events.js';
 import { ensureIndexes } from './db/mongo.js';
+import { logger } from './utils/logger.js';
+import { docsRouter } from './docs/swagger.js';
 
 export function createApp() {
   const app = express();
@@ -24,6 +26,7 @@ export function createApp() {
 
   app.use('/auth', authLimiter);
   app.use('/leaderboard', readLimiter);
+  app.use('/docs', docsRouter);
 
   app.use(router);
   app.use(eventsRouter);
@@ -32,7 +35,7 @@ export function createApp() {
 
   app.use((err: Error, _req: Request, res: Response, _next: NextFunction) => {
     // bearer:disable javascript_lang_logger_leak
-    console.error('Unhandled error:', err);
+    logger.error({ err }, 'Unhandled error');
     res.status(500).json({ error: 'internal_error' });
   });
 
@@ -44,7 +47,7 @@ async function main(): Promise<void> {
   const app = createApp();
   app.listen(config.PORT, () => {
     // bearer:disable javascript_lang_logger_leak
-    console.log(`🚀 API listening on :${config.PORT}`);
+    logger.info(`🚀 API listening on :${config.PORT}`);
   });
 }
 
@@ -52,7 +55,7 @@ const isMain = process.argv[1]?.endsWith('api.ts') || process.argv[1]?.endsWith(
 if (isMain) {
   main().catch((err) => {
     // bearer:disable javascript_lang_logger_leak
-    console.error('Fatal API boot error:', err);
+    logger.error({ err }, 'Fatal API boot error');
     process.exit(1);
   });
 }
