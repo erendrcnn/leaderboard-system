@@ -30,3 +30,9 @@ npm-debug.log*
 playwright-report/
 test-results/
 playwright/.cache/
+
+# Generated artifacts (root-level screenshot from capture script)
+screenshot.png
+
+# Dev helper scripts
+client/capture-screenshot.js
