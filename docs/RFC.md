@@ -764,7 +764,9 @@ sequenceDiagram
     Worker->>PG: INSERT weekly_snapshots(status='snapshotting', prize_pool=P)
     Worker->>Log: log snapshot created
 
-    Note over Worker: Compute payouts (P)<br/>1st=20% · 2nd=15% · 3rd=10%<br/>ranks 4-100: 0.55P · (101-r)/4753
+    Note over Worker: Compute payouts (P)
+    Note over Worker: 1st=20%, 2nd=15%, 3rd=10%
+    Note over Worker: ranks 4-100: 0.55*P*(101-r)/4753
     Worker->>PG: UPDATE weekly_snapshots SET status='distributing'
 
     rect rgb(232, 245, 233)
@@ -789,11 +791,7 @@ sequenceDiagram
 
 ### 8.3 Authentication & Stateless Session Flow
 
-Three-phase flow:
-
-1. **Login** — credential verification, short-lived Access JWT + opaque Refresh Token issuance
-2. **Hot Path** — Access JWT verified locally on each replica; no DB or Redis call required
-3. **Token Rotation** — Refresh Token is single-use; a fresh pair is issued on every rotation
+The diagram below shows the three phases in detail.
 
 ```mermaid
 sequenceDiagram
@@ -836,7 +834,8 @@ sequenceDiagram
     C  ->> A  : POST /auth/refresh { refreshToken }
     A  ->> R  : GET refresh:{jti}
     R -->> A  : userId  (or nil → 401)
-    A  ->> R  : DEL refresh:{jti}          %% invalidate old token
+    %% DEL invalidates the old token — single-use guarantee
+    A  ->> R  : DEL refresh:{jti}
     A  ->> A  : Sign new AccessJWT + new RefreshToken
     A  ->> R  : SETEX refresh:{newJti} 604800 {userId}
     A -->> C  : 200 { accessToken, refreshToken }
@@ -847,22 +846,26 @@ sequenceDiagram
 ```mermaid
 sequenceDiagram
     autonumber
-    participant GameServer
-    participant Mongo as MongoDB (Logs/Events)
-    participant Cron as Hourly Scheduler
-    participant Queue as BullMQ (Redis)
-    participant Worker as Collection Worker
-    participant Redis as Redis (Leaderboard/Pool)
+    participant GameServer as 🎮 Game Server
+    participant Mongo as 🍃 MongoDB (earning_events)
+    participant Cron as ⏰ Scheduler
+    participant Queue as 📬 BullMQ (Redis)
+    participant Worker as ⚙ Collection Worker
+    participant Redis as ⚡ Redis (prizepool)
 
+    rect rgb(20, 40, 60)
     Note over GameServer,Mongo: Continuous Gameplay
-    GameServer->>Mongo: Insert earning_event (amount, user, weekNo)
+    GameServer ->> Mongo : Insert earning_event { userId, amount, weekNo }
+    end
 
-    Note over Cron,Redis: Periodic Pool Aggregation (e.g., Hourly)
-    Cron->>Queue: enqueue pool-collection
-    Queue->>Worker: deliver pool-collection
-    Worker->>Mongo: Aggregate sum of earnings for current week (new since last run)
-    Worker->>Redis: INCRBYFLOAT prizepool:current (2% of new earnings)
-    Worker-->>Queue: ack
+    rect rgb(40, 20, 60)
+    Note over Cron,Redis: Periodic Pool Aggregation (e.g. Hourly)
+    Cron    ->> Queue  : enqueue pool-collection
+    Queue   ->> Worker : deliver pool-collection
+    Worker  ->> Mongo  : Aggregate SUM(amount) for current week (new events since last run)
+    Worker  ->> Redis  : INCRBYFLOAT prizepool:current by 2% of aggregated earnings
+    Worker -->> Queue  : ack
+    end
 ```
 
 ### 8.5 Database Entity-Relationship Diagram
