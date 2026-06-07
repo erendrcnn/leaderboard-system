@@ -789,41 +789,57 @@ sequenceDiagram
 
 ### 8.3 Authentication & Stateless Session Flow
 
+Three-phase flow:
+
+1. **Login** — credential verification, short-lived Access JWT + opaque Refresh Token issuance
+2. **Hot Path** — Access JWT verified locally on each replica; no DB or Redis call required
+3. **Token Rotation** — Refresh Token is single-use; a fresh pair is issued on every rotation
+
 ```mermaid
 sequenceDiagram
     autonumber
-    participant Client
-    participant API as Stateless API Replica
-    participant PG as PostgreSQL (Users)
-    participant Redis as Redis (Token Store)
 
-    rect rgb(232, 245, 233)
-    Note over Client,Redis: Authentication (Login)
-    Client->>API: POST /auth/login (credentials)
-    API->>PG: Verify credentials
-    API->>API: Sign Access JWT (15m TTL)
-    API->>API: Generate Opaque Refresh Token
-    API->>Redis: SET refresh_token:{jti} with TTL
-    API-->>Client: Return Tokens
+    box rgb(15,23,42) Client Side
+        participant C as 🖥 Client
+    end
+    box rgb(30,27,75) API Layer
+        participant A as ⚙ API Replica
+    end
+    box rgb(20,40,20) Data Stores
+        participant PG as 🐘 PostgreSQL
+        participant R  as ⚡ Redis
     end
 
-    rect rgb(243, 229, 245)
-    Note over Client,Redis: Stateless Hot Path (Leaderboard Read)
-    Client->>API: GET /leaderboard/top (Bearer AccessToken)
-    API->>API: Verify AccessToken signature locally (No DB/Redis call)
-    API->>Redis: ZREVRANGE leaderboard:current 0 99
-    API-->>Client: Return Top 100
-    end
+    %% ── Phase 1: Login ────────────────────────────────────────
+    Note over C,R: Phase 1 · Login & Token Issuance
 
-    rect rgb(255, 243, 224)
-    Note over Client,Redis: Token Rotation
-    Client->>API: POST /auth/refresh (RefreshToken)
-    API->>Redis: GET refresh_token:{jti}
-    API->>Redis: DEL old refresh_token
-    API->>API: Sign New Access JWT & New Refresh Token
-    API->>Redis: SET new refresh_token:{jti}
-    API-->>Client: Return New Tokens
-    end
+    C  ->> A  : POST /auth/login { username, password }
+    A  ->> PG : SELECT user WHERE username = ? (verify bcrypt hash)
+    PG -->> A : user row
+    A  ->> A  : Sign AccessJWT  { sub, role, exp: +15m }
+    A  ->> A  : Generate opaque RefreshToken (jti = UUID)
+    A  ->> R  : SETEX refresh:{jti} 604800 {userId}
+    A -->> C  : 200 { accessToken, refreshToken }
+
+    %% ── Phase 2: Stateless Hot Path ───────────────────────────
+    Note over C,R: Phase 2 · Stateless Read (No DB Round-trip)
+
+    C  ->> A  : GET /leaderboard/top<br/>Authorization: Bearer &lt;accessToken&gt;
+    A  ->> A  : jwt.verify(token, SECRET) — local, O(1), no I/O
+    A  ->> R  : ZREVRANGE leaderboard:current 0 99 WITHSCORES
+    R -->> A  : [ {playerId, score} × 100 ]
+    A -->> C  : 200 { top: [...], weekNo, prizePoolCents }
+
+    %% ── Phase 3: Token Rotation ───────────────────────────────
+    Note over C,R: Phase 3 · Silent Token Rotation
+
+    C  ->> A  : POST /auth/refresh { refreshToken }
+    A  ->> R  : GET refresh:{jti}
+    R -->> A  : userId  (or nil → 401)
+    A  ->> R  : DEL refresh:{jti}          %% invalidate old token
+    A  ->> A  : Sign new AccessJWT + new RefreshToken
+    A  ->> R  : SETEX refresh:{newJti} 604800 {userId}
+    A -->> C  : 200 { accessToken, refreshToken }
 ```
 
 ### 8.4 Continuous Pool Collection Flow
