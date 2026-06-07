@@ -811,7 +811,7 @@ sequenceDiagram
     end
 
     %% ── Phase 1: Login ────────────────────────────────────────
-    Note over C,R: Phase 1 · Login & Token Issuance
+    Note over C,R: Phase 1 - Login and Token Issuance
 
     C  ->> A  : POST /auth/login { username, password }
     A  ->> PG : SELECT user WHERE username = ? (verify bcrypt hash)
@@ -822,16 +822,16 @@ sequenceDiagram
     A -->> C  : 200 { accessToken, refreshToken }
 
     %% ── Phase 2: Stateless Hot Path ───────────────────────────
-    Note over C,R: Phase 2 · Stateless Read (No DB Round-trip)
+    Note over C,R: Phase 2 - Stateless Read (No DB Round-trip)
 
-    C  ->> A  : GET /leaderboard/top<br/>Authorization: Bearer &lt;accessToken&gt;
+    C  ->> A  : GET /leaderboard/top (Bearer accessToken)
     A  ->> A  : jwt.verify(token, SECRET) — local, O(1), no I/O
     A  ->> R  : ZREVRANGE leaderboard:current 0 99 WITHSCORES
     R -->> A  : [ {playerId, score} × 100 ]
     A -->> C  : 200 { top: [...], weekNo, prizePoolCents }
 
     %% ── Phase 3: Token Rotation ───────────────────────────────
-    Note over C,R: Phase 3 · Silent Token Rotation
+    Note over C,R: Phase 3 - Silent Token Rotation
 
     C  ->> A  : POST /auth/refresh { refreshToken }
     A  ->> R  : GET refresh:{jti}
