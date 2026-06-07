@@ -1,0 +1,48 @@
+# Pre-commit hook framework configuration.
+# Install:  pip install pre-commit && pre-commit install
+# Run all:  pre-commit run --all-files
+#
+# The detect-private-key hook complements GitHub's built-in secret scanning,
+# catching committed secrets before they ever reach CI.
+repos:
+  - repo: https://github.com/pre-commit/pre-commit-hooks
+    rev: v4.6.0
+    hooks:
+      - id: trailing-whitespace
+      - id: end-of-file-fixer
+      - id: check-merge-conflict
+      - id: check-yaml
+      - id: check-json
+      - id: check-added-large-files
+      - id: detect-private-key
+
+  - repo: local
+    hooks:
+      - id: eslint-server
+        name: eslint (server)
+        entry: npm --prefix server run lint
+        language: system
+        pass_filenames: false
+        files: ^server/
+        types_or: [ts, tsx, javascript]
+      - id: prettier-server
+        name: prettier (server)
+        entry: npm --prefix server run format
+        language: system
+        pass_filenames: false
+        files: ^server/
+        types_or: [ts, tsx, javascript, json, yaml, markdown, css]
+      - id: eslint-client
+        name: eslint (client)
+        entry: npm --prefix client run lint
+        language: system
+        pass_filenames: false
+        files: ^client/
+        types_or: [ts, tsx, javascript]
+      - id: prettier-client
+        name: prettier (client)
+        entry: npm --prefix client run format
+        language: system
+        pass_filenames: false
+        files: ^client/
+        types_or: [ts, tsx, javascript, json, yaml, markdown, css]

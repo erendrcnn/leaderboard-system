@@ -1,0 +1,91 @@
+# AI-assisted (Copilot): one-command local stack (RFC §6.1).
+# `make up` brings up Redis/Postgres/Mongo + API + worker + client.
+# API and worker share ONE build (./server); they differ only by `command`.
+
+services:
+  redis:
+    image: redis:7
+    ports:
+      - '6379:6379'
+    healthcheck:
+      test: ['CMD', 'redis-cli', 'ping']
+      interval: 5s
+      timeout: 3s
+      retries: 5
+
+  postgres:
+    image: postgres:16
+    environment:
+      POSTGRES_USER: leaderboard
+      POSTGRES_PASSWORD: leaderboard
+      POSTGRES_DB: leaderboard
+    ports:
+      - '5432:5432'
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -U leaderboard']
+      interval: 5s
+      timeout: 3s
+      retries: 5
+
+  mongo:
+    image: mongo:7
+    ports:
+      - '27017:27017'
+    volumes:
+      - mongodata:/data/db
+    healthcheck:
+      test: ['CMD', 'mongosh', '--eval', "db.adminCommand('ping')"]
+      interval: 5s
+      timeout: 3s
+      retries: 5
+
+  server:
+    build: ./server
+    env_file:
+      - ./server/.env.example
+    environment:
+      NODE_ENV: production
+      REDIS_URL: redis://redis:6379
+      DATABASE_URL: postgres://leaderboard:leaderboard@postgres:5432/leaderboard
+      MONGO_URL: mongodb://mongo:27017
+    ports:
+      - '3000:3000'
+    depends_on:
+      redis:
+        condition: service_healthy
+      postgres:
+        condition: service_healthy
+      mongo:
+        condition: service_healthy
+    command: node dist/api.js
+
+  worker:
+    build: ./server
+    env_file:
+      - ./server/.env.example
+    environment:
+      NODE_ENV: production
+      REDIS_URL: redis://redis:6379
+      DATABASE_URL: postgres://leaderboard:leaderboard@postgres:5432/leaderboard
+      MONGO_URL: mongodb://mongo:27017
+    depends_on:
+      redis:
+        condition: service_healthy
+      postgres:
+        condition: service_healthy
+      mongo:
+        condition: service_healthy
+    command: node dist/worker.js
+
+  client:
+    build: ./client
+    ports:
+      - '8080:80'
+    depends_on:
+      - server
+
+volumes:
+  pgdata:
+  mongodata:

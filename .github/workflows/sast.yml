@@ -1,0 +1,27 @@
+name: "Security · SAST"
+
+env:
+  FORCE_JAVASCRIPT_ACTIONS_TO_NODE24: true
+
+on:
+  push:
+    branches: ["**"]
+  pull_request:
+    branches: ["**"]
+
+jobs:
+  semgrep:
+    name: Semgrep Analysis
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: semgrep/semgrep-action@v1
+        with:
+          config: "p/javascript p/typescript"
+
+  bearer:
+    name: Bearer Analysis
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: bearer/bearer-action@v2

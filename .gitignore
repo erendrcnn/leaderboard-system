@@ -1,0 +1,32 @@
+# Dependencies
+node_modules/
+
+# Build artifacts
+dist/
+build/
+client/dist/
+server/dist/
+*.tsbuildinfo
+
+# Environment / secrets (keep .env.example)
+.env
+.env.*
+!.env.example
+
+# Test / coverage
+coverage/
+
+# Logs
+*.log
+npm-debug.log*
+
+# Editor / OS cruft
+.DS_Store
+.idea/
+.vscode/
+*.swp
+
+# Playwright
+playwright-report/
+test-results/
+playwright/.cache/
