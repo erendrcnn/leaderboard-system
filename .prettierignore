@@ -1,0 +1,9 @@
+node_modules/
+dist/
+build/
+coverage/
+client/dist/
+server/dist/
+*.log
+pnpm-lock.yaml
+package-lock.json
