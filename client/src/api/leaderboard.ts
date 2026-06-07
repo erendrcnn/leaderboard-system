@@ -18,12 +18,14 @@ export interface LeaderboardView {
   weekNo?: number;
 }
 
+const BASE_URL = import.meta.env.VITE_API_URL?.replace(/\/$/, '') || '';
+
 export async function fetchLeaderboard(
   playerId?: string | null,
   accessToken?: string,
 ): Promise<LeaderboardView> {
-  const url = playerId ? `/leaderboard/top?playerId=${playerId}` : '/leaderboard/top';
-  const res = await fetch(url, {
+  const path = playerId ? `/leaderboard/top?playerId=${playerId}` : '/leaderboard/top';
+  const res = await fetch(`${BASE_URL}${path}`, {
     headers: accessToken ? { Authorization: `Bearer ${accessToken}` } : {},
   });
   if (!res.ok) {
@@ -41,7 +43,7 @@ export function subscribeLeaderboard(onMessage: () => void): () => void {
   if (typeof EventSource === 'undefined') {
     return () => {};
   }
-  const source = new EventSource('/leaderboard/stream');
+  const source = new EventSource(`${BASE_URL}/leaderboard/stream`);
   source.onmessage = () => onMessage();
   source.onerror = () => {
     // Let TanStack Query's polling fallback take over; close the broken stream.

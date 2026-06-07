@@ -3,6 +3,7 @@
 import type { Server } from 'node:http';
 import express, { type NextFunction, type Request, type Response } from 'express';
 import helmet from 'helmet';
+import cors from 'cors';
 import rateLimit from 'express-rate-limit';
 import RedisStore, { type RedisReply } from 'rate-limit-redis';
 import { config } from './config/index.js';
@@ -17,6 +18,7 @@ import { docsRouter } from './docs/swagger.js';
 export function createApp() {
   const app = express();
   app.use(helmet());
+  app.use(cors());
   app.disable('x-powered-by');
   app.use(express.json());
 
