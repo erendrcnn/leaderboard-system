@@ -1,5 +1,10 @@
-envVarGroups:
-  - name: leaderboard-config
+services:
+  - type: web
+    name: leaderboard-api
+    env: node
+    rootDir: server
+    buildCommand: npm ci && npm run build
+    startCommand: npm run start:api
     envVars:
       - key: NODE_ENV
         value: production
@@ -14,21 +19,37 @@ envVarGroups:
       - key: JWT_REFRESH_SECRET
         generateValue: true
 
-services:
-  - type: web
-    name: leaderboard-api
-    env: node
-    rootDir: server
-    buildCommand: npm ci && npm run build
-    startCommand: npm run start:api
-    envVarGroups:
-      - leaderboard-config
-
   - type: worker
     name: leaderboard-worker
     env: node
     rootDir: server
     buildCommand: npm ci && npm run build
     startCommand: npm run start:worker
-    envVarGroups:
-      - leaderboard-config
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: DATABASE_URL
+        fromService:
+          type: web
+          name: leaderboard-api
+          envVarKey: DATABASE_URL
+      - key: MONGO_URL
+        fromService:
+          type: web
+          name: leaderboard-api
+          envVarKey: MONGO_URL
+      - key: REDIS_URL
+        fromService:
+          type: web
+          name: leaderboard-api
+          envVarKey: REDIS_URL
+      - key: JWT_ACCESS_SECRET
+        fromService:
+          type: web
+          name: leaderboard-api
+          envVarKey: JWT_ACCESS_SECRET
+      - key: JWT_REFRESH_SECRET
+        fromService:
+          type: web
+          name: leaderboard-api
+          envVarKey: JWT_REFRESH_SECRET
