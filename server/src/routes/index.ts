@@ -160,7 +160,8 @@ router.post('/api/simulate/tick', optionalAuth, async (req: Request, res: Respon
     const playerId = playerIds[0];
     if (!playerId) return;
 
-    const scoreDelta = crypto.randomInt(5, 100);
+    // Büyük puan eklemeleri yapalım ki Top 100 içerisindeki sıralamalar anında değişsin
+    const scoreDelta = crypto.randomInt(5000, 50000);
     const earnings = scoreDelta * 10;
     const poolContribution = Math.floor(earnings * 0.02);
 
