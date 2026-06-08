@@ -151,33 +151,32 @@ router.post('/api/simulate/tick', optionalAuth, async (req: Request, res: Respon
   // Case: 20% of players are Daily Active Users (DAU)
   const activeUsersCount = Math.max(1, Math.floor(totalPlayers * 0.2));
 
-  for (let i = 0; i < count; i++) {
-    // 50% chance to pick from Top 50 (highly active), 50% chance to pick from any of the 20% DAU
+  const operations = Array.from({ length: count }).map(async () => {
     const skew = crypto.randomInt(0, 10) > 4 ? 50 : activeUsersCount;
     const maxIdx = Math.max(1, Math.min(skew, activeUsersCount));
     const idx = crypto.randomInt(0, maxIdx);
 
-    // O(log N) fetch exactly ONE player ID by rank
     const playerIds = await redis.zrevrange(KEYS.current, idx, idx);
     const playerId = playerIds[0];
-
-    if (!playerId) continue;
+    if (!playerId) return;
 
     const scoreDelta = crypto.randomInt(5, 100);
     const earnings = scoreDelta * 10;
     const poolContribution = Math.floor(earnings * 0.02);
 
-    await incrementScore(playerId, scoreDelta);
-    await redis.incrby(KEYS.prizePool, poolContribution);
-
-    await earningEvents().insertOne({
-      userId: Number(playerId),
-      amount: earnings,
-      weekNo: 1,
-      source: 'simulation_api',
-      ts: new Date(),
-    });
-  }
+    await Promise.all([
+      incrementScore(playerId, scoreDelta),
+      redis.incrby(KEYS.prizePool, poolContribution),
+      earningEvents().insertOne({
+        userId: Number(playerId),
+        amount: earnings,
+        weekNo: 1,
+        source: 'simulation_api',
+        ts: new Date(),
+      }),
+    ]);
+  });
+  await Promise.all(operations);
 
   await redis.publish(KEYS.liveChannel, 'tick');
   res.json({ status: 'ok', ticked: count });
