@@ -1,5 +1,3 @@
-// AI-assisted (Gemini): component test for the reusable LeaderboardRow.
-// My fix: I used a locale-agnostic regex for score cells to avoid test failures caused by Node ICU locale variations in toLocaleString.
 import { describe, it, expect } from 'vitest';
 import { render, screen } from '@testing-library/react';
 import { LeaderboardRow } from './LeaderboardRow';
@@ -9,30 +7,26 @@ describe('LeaderboardRow', () => {
 
   it('renders rank, player name, and formatted score', () => {
     render(<LeaderboardRow entry={entry} />);
-    // Rank 7 has no medal emoji, so it renders as "#7"
-    expect(screen.getByText('#7')).toBeInTheDocument();
+    expect(screen.getByText('7')).toBeInTheDocument();
     expect(screen.getByText('player42')).toBeInTheDocument();
-    // toLocaleString() may use ',' or '.' as thousand separator depending on ICU locale.
-    // Match the score cell value numerically instead of relying on formatting.
-    const scoreCell = screen.getByRole('cell', { name: /12[.,]?345/ });
-    expect(scoreCell).toBeInTheDocument();
+    expect(screen.getByText(/12[.,]?345/)).toBeInTheDocument();
   });
 
-  it('applies the self-row class when isSelf is true', () => {
+  it('applies the self-row styling when isSelf is true', () => {
     render(<LeaderboardRow entry={entry} isSelf />);
-    const row = screen.getByTestId('leaderboard-row');
-    expect(row.className).toContain('lb-row--self');
+    const row = screen.getByRole('row');
+    expect(row.innerHTML).toContain('bg-primary/10');
   });
 
-  it('does not apply the self-row class for a normal row', () => {
+  it('does not apply the self-row styling for a normal row', () => {
     render(<LeaderboardRow entry={entry} />);
-    const row = screen.getByTestId('leaderboard-row');
-    expect(row.className).not.toContain('lb-row--self');
+    const row = screen.getByRole('row');
+    expect(row.innerHTML).not.toContain('bg-primary/10');
   });
 
-  it('renders medal emoji for top-3 ranks', () => {
+  it('renders correctly for top-3 ranks without crashing', () => {
     const gold = { playerId: 'p1', score: 999, rank: 1 };
     render(<LeaderboardRow entry={gold} />);
-    expect(screen.getByText('🥇')).toBeInTheDocument();
+    expect(screen.getByText('1')).toBeInTheDocument();
   });
 });

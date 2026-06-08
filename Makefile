@@ -20,8 +20,8 @@ format-check: ## Check formatting without writing
 typecheck: ## Type-check both projects
 	cd server && npm run typecheck && cd ../client && npm run typecheck
 
-test: ## Run unit tests in both projects
-	cd server && npm test && cd ../client && npm test
+test: ## Run unit tests in both projects and E2E tests
+	cd server && npm test && cd ../client && npm test && npm run test:e2e
 
 up: ## Start full local stack (redis/postgres/mongo + apps)
 	docker compose up -d --build

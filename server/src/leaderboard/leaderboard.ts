@@ -20,6 +20,8 @@ export interface LeaderboardView {
   prizePoolCents?: number;
   /** Current week number (from the latest non-done snapshot or seed constant). */
   weekNo?: number;
+  /** Total number of players on the leaderboard. */
+  totalPlayers?: number;
 }
 
 const TOP_N = 100;
@@ -115,8 +117,12 @@ async function augmentWithUsernames(
  * Also reads the live prize pool and current week number.
  */
 export async function getLeaderboardView(playerId?: string): Promise<LeaderboardView> {
-  // Fetch top list and prize pool in parallel.
-  const [top, poolRaw] = await Promise.all([getTop(TOP_N), redis.get(KEYS.prizePool)]);
+  // Fetch top list, total player count, and prize pool in parallel.
+  const [top, totalPlayers, poolRaw] = await Promise.all([
+    getTop(TOP_N),
+    redis.zcard(KEYS.current),
+    redis.get(KEYS.prizePool),
+  ]);
 
   const prizePoolCents = Number(poolRaw ?? '0');
 
@@ -127,20 +133,20 @@ export async function getLeaderboardView(playerId?: string): Promise<Leaderboard
 
   if (!playerId) {
     await augmentWithUsernames(top);
-    return { top, prizePoolCents, weekNo };
+    return { top, prizePoolCents, weekNo, totalPlayers };
   }
 
   const selfRank0 = await getRank(playerId);
   if (selfRank0 === null) {
     await augmentWithUsernames(top);
-    return { top, prizePoolCents, weekNo };
+    return { top, prizePoolCents, weekNo, totalPlayers };
   }
 
   // Inside Top 100 → already visible, no extra window.
   const bounds = selfWindowBounds(selfRank0);
   if (bounds === null) {
     await augmentWithUsernames(top);
-    return { top, selfRank: selfRank0 + 1, prizePoolCents, weekNo };
+    return { top, selfRank: selfRank0 + 1, prizePoolCents, weekNo, totalPlayers };
   }
 
   const flat = (await redis.zrevrange(
@@ -152,5 +158,5 @@ export async function getLeaderboardView(playerId?: string): Promise<Leaderboard
   const selfWindow = parseWithScores(flat, bounds.low);
 
   await augmentWithUsernames(top, selfWindow);
-  return { top, selfWindow, selfRank: selfRank0 + 1, prizePoolCents, weekNo };
+  return { top, selfWindow, selfRank: selfRank0 + 1, prizePoolCents, weekNo, totalPlayers };
 }

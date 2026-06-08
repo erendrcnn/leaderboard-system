@@ -1,17 +1,6 @@
 // LeaderboardHeader - displays the current week number, live prize pool,
 // and a countdown to the next weekly reset (RFC §4.1).
-// My addition: enhanced with dot separators, blinking countdown dot, and Top 100 stat.
-import { memo, useEffect, useState } from 'react';
-
-interface LeaderboardHeaderProps {
-  weekNo?: number;
-  prizePoolCents?: number; // integer minor units (cents)
-}
-
-/** Format integer cents as a dollar string with commas: 150075 → "$1,500.75" */
-function formatPool(cents: number): string {
-  return `$${(cents / 100).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
-}
+import { memo, useEffect, useState, useMemo } from 'react';
 
 /** Milliseconds until the next Sunday 00:00 UTC (weekly reset target). */
 function msUntilReset(): number {
@@ -24,61 +13,69 @@ function msUntilReset(): number {
   return nextReset.getTime() - now.getTime();
 }
 
+function getWeekDateRange(): string {
+  const now = new Date();
+  const dayOfWeek = now.getUTCDay();
+
+  const daysUntilSunday = dayOfWeek === 0 ? 7 : 7 - dayOfWeek;
+  const end = new Date(now);
+  end.setUTCDate(now.getUTCDate() + daysUntilSunday);
+
+  const start = new Date(end);
+  start.setUTCDate(end.getUTCDate() - 7);
+
+  const formatOpts: Intl.DateTimeFormatOptions = {
+    month: 'short',
+    day: 'numeric',
+    timeZone: 'UTC',
+  };
+  return `${start.toLocaleDateString('en-US', formatOpts)} - ${end.toLocaleDateString('en-US', formatOpts)}`;
+}
+
 function formatCountdown(ms: number): string {
-  if (ms <= 0) return '00:00:00';
+  if (ms <= 0) return '00:00:00:00';
   const totalSeconds = Math.floor(ms / 1000);
-  const d = Math.floor(totalSeconds / 86400);
-  const h = Math.floor((totalSeconds % 86400) / 3600);
+  const h = Math.floor(totalSeconds / 3600);
   const m = Math.floor((totalSeconds % 3600) / 60);
   const s = totalSeconds % 60;
   const pad = (n: number) => String(n).padStart(2, '0');
-  return d > 0 ? `${d}d ${pad(h)}h ${pad(m)}m` : `${pad(h)}:${pad(m)}:${pad(s)}`;
+  return `${pad(h)}:${pad(m)}:${pad(s)}`;
 }
 
-function LeaderboardHeaderBase({ weekNo, prizePoolCents }: LeaderboardHeaderProps) {
+function LeaderboardHeaderBase() {
   const [remaining, setRemaining] = useState(() => msUntilReset());
+  const dateRange = useMemo(() => getWeekDateRange(), []);
 
   useEffect(() => {
-    const id = setInterval(() => setRemaining(msUntilReset()), 1_000);
+    const id = setInterval(() => setRemaining(msUntilReset()), 50);
     return () => clearInterval(id);
   }, []);
 
+  const timeString = formatCountdown(remaining);
+  const msPart = String(Math.floor((remaining % 1000) / 10)).padStart(2, '0');
+
   return (
-    <header className="lb-header glass">
-      <div className="lb-header__title">
-        <span className="lb-header__title-icon">🏆</span>
-        Weekly Leaderboard
-      </div>
-      <div className="lb-header__meta">
-        {weekNo != null && (
-          <span className="lb-header__stat">
-            <span>Week</span>
-            <span className="lb-header__stat-value">#{weekNo}</span>
-          </span>
-        )}
-
-        {weekNo != null && <span className="lb-header__dot" aria-hidden="true" />}
-
-        {prizePoolCents != null && (
-          <span className="lb-header__stat">
-            <span>Prize Pool</span>
-            <span className="lb-header__stat-value lb-header__stat-value--pool">
-              {formatPool(prizePoolCents)}
+    <header className="bg-surface-container-lowest/80 backdrop-blur-md border-b border-outline-variant/10 z-20 shrink-0 sticky top-0">
+      <div className="max-w-container-max mx-auto px-gutter py-4 flex items-center justify-between">
+        <div className="flex items-center gap-3">
+          <span className="material-symbols-outlined text-primary text-3xl">leaderboard</span>
+          <div>
+            <p className="font-label-mono text-label-mono text-on-surface-variant">
+              Global Top 100 Leaderboard
+            </p>
+          </div>
+        </div>
+        <div className="text-right hidden sm:block">
+          <div className="font-label-mono text-label-mono text-on-surface-variant uppercase mb-1 flex items-center justify-end gap-2">
+            Season Ends In
+            <span className="bg-surface-container-high px-2 py-0.5 rounded text-primary/80 normal-case tracking-normal text-[10px]">
+              {dateRange}
             </span>
-          </span>
-        )}
-
-        <span className="lb-header__dot" aria-hidden="true" />
-
-        <span className="lb-header__stat">
-          <span>Top 100</span>
-          <span className="lb-header__stat-value">Players</span>
-        </span>
-
-        <span className="lb-header__countdown" aria-label="Time until next weekly reset">
-          <span className="lb-header__countdown-dot" aria-hidden="true" />
-          {formatCountdown(remaining)}
-        </span>
+          </div>
+          <div className="font-title-md text-title-md text-on-surface font-mono tracking-widest text-secondary">
+            {timeString}:<span className="animate-timer-pulse text-tertiary">{msPart}</span>
+          </div>
+        </div>
       </div>
     </header>
   );

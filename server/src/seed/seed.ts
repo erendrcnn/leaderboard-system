@@ -7,8 +7,8 @@ import { pool, closePool } from '../db/postgres.js';
 import { connectMongo, earningEvents, ensureIndexes, closeMongo } from '../db/mongo.js';
 import { redis, KEYS } from '../redis/client.js';
 
-const PLAYER_COUNT = 500;
-const WEEK_NO = 1;
+const PLAYER_COUNT = 10_000_000;
+const CHUNK_SIZE = 50_000;
 
 function hashPassword(password: string): string {
   return crypto.createHash('sha256').update(password).digest('hex');
@@ -29,7 +29,6 @@ async function seed(): Promise<void> {
   await redis.set(KEYS.prizePool, '0');
 
   const pwHash = hashPassword('password');
-  const zsetArgs: (string | number)[] = [];
   let totalEarningsCents = 0;
 
   const adjectives = [
@@ -49,6 +48,29 @@ async function seed(): Promise<void> {
     'Brave',
     'Smart',
     'Sly',
+    'Cool',
+    'Hot',
+    'Cold',
+    'Warm',
+    'Bold',
+    'Shy',
+    'Calm',
+    'Wild',
+    'Mild',
+    'Harsh',
+    'Soft',
+    'Hard',
+    'Smooth',
+    'Rough',
+    'Sharp',
+    'Dull',
+    'Bright',
+    'Dim',
+    'Clear',
+    'Misty',
+    'Foggy',
+    'Cloudy',
+    'Sunny',
   ];
   const nouns = [
     'Gamer',
@@ -66,6 +88,25 @@ async function seed(): Promise<void> {
     'Sniper',
     'Tank',
     'Healer',
+    'Warrior',
+    'Archer',
+    'Paladin',
+    'Cleric',
+    'Bard',
+    'Druid',
+    'Monk',
+    'Sorcerer',
+    'Warlock',
+    'Necromancer',
+    'Assassin',
+    'Thief',
+    'Pirate',
+    'Sailor',
+    'Captain',
+    'Commander',
+    'General',
+    'Soldier',
+    'Mercenary',
   ];
   const countries = [
     'TR',
@@ -84,47 +125,96 @@ async function seed(): Promise<void> {
     'MX',
   ];
 
-  for (let i = 1; i <= PLAYER_COUNT; i++) {
-    const adj = adjectives[crypto.randomInt(0, adjectives.length)];
-    const noun = nouns[crypto.randomInt(0, nouns.length)];
-    const username = `${adj}${noun}${crypto.randomInt(1, 9999)}`;
-    const country = countries[crypto.randomInt(0, countries.length)];
+  console.log('🚀 Starting generation of players...');
 
+  for (let start = 0; start < PLAYER_COUNT; start += CHUNK_SIZE) {
+    const chunkCount = Math.min(CHUNK_SIZE, PLAYER_COUNT - start);
+
+    const usernames = [];
+    const passwordHashes = [];
+    const userCountries = [];
+    const scores = [];
+
+    for (let i = 1; i <= chunkCount; i++) {
+      const globalI = start + i;
+      const adj = adjectives[crypto.randomInt(0, adjectives.length)];
+      const noun = nouns[crypto.randomInt(0, nouns.length)];
+
+      // Guaranteed unique username to prevent collisions
+      const username = `${adj}${noun}_${globalI}`;
+      const country = countries[crypto.randomInt(0, countries.length)];
+
+      usernames.push(username);
+      passwordHashes.push(pwHash);
+      userCountries.push(country);
+
+      // Standard Normal Distribution (Box-Muller transform)
+      // Mean: 5,000,000, StdDev: 2,500,000
+      let u = 0,
+        v = 0;
+      while (u === 0) u = crypto.randomBytes(4).readUInt32LE(0) / 0xffffffff;
+      while (v === 0) v = crypto.randomBytes(4).readUInt32LE(0) / 0xffffffff;
+      const z = Math.sqrt(-2.0 * Math.log(u)) * Math.cos(2.0 * Math.PI * v);
+      const normalScore = Math.floor(z * 2500000 + 5000000);
+
+      // Clamp score to positive integers
+      const score = Math.max(0, normalScore);
+      scores.push(score);
+
+      totalEarningsCents += score * 10;
+    }
+
+    // 1. Bulk Insert Users
     const userRes = await pool.query<{ id: string }>(
-      'INSERT INTO users (username, password_hash, country) VALUES ($1, $2, $3) RETURNING id',
-      [username, pwHash, country],
+      `INSERT INTO users (username, password_hash, country)
+       SELECT * FROM UNNEST($1::text[], $2::text[], $3::text[])
+       RETURNING id`,
+      [usernames, passwordHashes, userCountries],
     );
-    const userId = Number(userRes.rows[0].id);
-    await pool.query('INSERT INTO wallets (user_id, balance) VALUES ($1, 0)', [userId]);
 
-    // Close scores so the leaderboard is highly dynamic and ranks shift frequently
-    const rank = i;
-    const baseScore = 10000 - rank * 3;
-    const score = baseScore + crypto.randomInt(0, 50);
-    zsetArgs.push(score, String(userId));
+    // 2. Bulk Insert Wallets
+    const userIds = userRes.rows.map((r) => r.id); // array of strings
+    const zeroBalances = new Array(chunkCount).fill(0);
+    await pool.query(
+      `INSERT INTO wallets (user_id, balance)
+       SELECT * FROM UNNEST($1::bigint[], $2::numeric[])`,
+      [userIds, zeroBalances],
+    );
 
-    // Earning events feed the 2% pool aggregation.
-    const earningCents = score * 10;
-    totalEarningsCents += earningCents;
-    await earningEvents().insertOne({
-      userId,
-      amount: earningCents,
-      weekNo: WEEK_NO,
-      source: 'seed',
-      ts: new Date(),
-    });
+    // 3. Bulk Insert Redis
+    const pipeline = redis.pipeline();
+    for (let i = 0; i < chunkCount; i++) {
+      pipeline.zadd(KEYS.current, scores[i], userIds[i]);
+    }
+    await pipeline.exec();
+
+    // 4. Bulk Insert Mongo Earning Events
+    const mongoEvents = [];
+    for (let i = 0; i < chunkCount; i++) {
+      mongoEvents.push({
+        userId: Number(userIds[i]),
+        amount: scores[i] * 10,
+        weekNo: 1, // Default week
+        source: 'seed',
+        ts: new Date(),
+      });
+    }
+    await earningEvents().insertMany(mongoEvents, { ordered: false });
+
+    // bearer:disable javascript_lang_logger_leak
+    console.log(
+      `⏳ Seeded chunk: ${(start + chunkCount).toLocaleString()} / ${PLAYER_COUNT.toLocaleString()}`,
+    );
   }
 
-  await redis.zadd(KEYS.current, ...zsetArgs);
-
-  // Pre-seed the prize pool with the 2% contribution for immediate distribution testing.
+  // Pre-seed the prize pool
   const poolCents = Math.floor(totalEarningsCents * 0.02);
   await redis.set(KEYS.prizePool, String(poolCents));
 
   // bearer:disable javascript_lang_logger_leak
   console.log(
-    `✅ Seeded ${PLAYER_COUNT} players | earnings=${totalEarningsCents}c | prizePool=${poolCents}c\n` +
-      `   Players generated with random realistic usernames / password\n` +
+    `✅ Successfully seeded ${PLAYER_COUNT.toLocaleString()} players | prizePool=${poolCents}c\n` +
+      `   Players generated with random realistic usernames + index to prevent collisions.\n` +
       `   Ranks use a tight score distribution for dynamic live updates.`,
   );
 }

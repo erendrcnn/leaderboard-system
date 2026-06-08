@@ -1,17 +1,125 @@
 <!doctype html>
-<html lang="en">
+<html class="dark" lang="en">
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>Epic Ranks | Global Leaderboard</title>
+    <title>Elite Arena - Leaderboards</title>
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <meta
       name="description"
       content="Real-time scalable gaming leaderboard and prize distribution system."
     />
+    <!-- Fonts & Icons -->
+    <link href="https://fonts.googleapis.com" rel="preconnect" />
+    <link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect" />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@400;600;700;800&family=JetBrains+Mono:wght@500&display=swap"
+      rel="stylesheet"
+    />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&display=swap"
+      rel="stylesheet"
+    />
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+    <!-- Theme Config -->
+    <script id="tailwind-config">
+      tailwind.config = {
+        darkMode: 'class',
+        theme: {
+          extend: {
+            colors: {
+              'outline-variant': '#4d4354',
+              tertiary: '#fabc4e',
+              'on-error': '#690005',
+              'error-container': '#93000a',
+              'surface-container-high': '#2a2a2d',
+              'surface-variant': '#353438',
+              'surface-container-highest': '#353438',
+              'on-primary-container': '#400071',
+              'secondary-fixed-dim': '#eec200',
+              'on-background': '#e4e1e6',
+              'inverse-on-surface': '#303033',
+              'secondary-fixed': '#ffe083',
+              background: '#131316',
+              'tertiary-container': '#bd871a',
+              'on-tertiary-fixed-variant': '#604100',
+              'tertiary-fixed-dim': '#fabc4e',
+              'on-surface': '#e4e1e6',
+              'primary-container': '#b76dff',
+              'secondary-container': '#eec200',
+              primary: '#ddb7ff',
+              'on-tertiary': '#432c00',
+              'inverse-primary': '#842bd2',
+              'surface-container': '#1f1f22',
+              'surface-container-low': '#1b1b1e',
+              outline: '#988d9f',
+              'on-primary': '#490080',
+              'on-tertiary-fixed': '#281900',
+              'inverse-surface': '#e4e1e6',
+              'primary-fixed': '#f0dbff',
+              'on-secondary-container': '#645000',
+              surface: '#131316',
+              'primary-fixed-dim': '#ddb7ff',
+              'on-secondary': '#3c2f00',
+              'on-surface-variant': '#cfc2d6',
+              'on-primary-fixed-variant': '#6900b3',
+              'surface-container-lowest': '#0e0e11',
+              'on-tertiary-container': '#3a2600',
+              'on-primary-fixed': '#2c0051',
+              secondary: '#ffe083',
+              'tertiary-fixed': '#ffdead',
+              'surface-bright': '#39393c',
+              'surface-dim': '#131316',
+              'on-secondary-fixed-variant': '#574500',
+              error: '#ffb4ab',
+              'surface-tint': '#ddb7ff',
+              'on-secondary-fixed': '#231b00',
+              'on-error-container': '#ffdad6',
+            },
+            borderRadius: {
+              DEFAULT: '0.25rem',
+              lg: '0.5rem',
+              xl: '0.75rem',
+              full: '9999px',
+            },
+            spacing: {
+              'stack-lg': '2rem',
+              gutter: '1.5rem',
+              'stack-sm': '0.5rem',
+              'margin-mobile': '1rem',
+              'container-max': '1200px',
+              'stack-md': '1rem',
+            },
+            fontFamily: {
+              'display-lg': ['Hanken Grotesk'],
+              'label-mono': ['JetBrains Mono'],
+              'headline-lg-mobile': ['Hanken Grotesk'],
+              'title-md': ['Hanken Grotesk'],
+              'headline-lg': ['Hanken Grotesk'],
+              'body-base': ['Hanken Grotesk'],
+            },
+            fontSize: {
+              'display-lg': [
+                '48px',
+                { lineHeight: '1.1', letterSpacing: '-0.02em', fontWeight: '800' },
+              ],
+              'label-mono': [
+                '12px',
+                { lineHeight: '1', letterSpacing: '0.05em', fontWeight: '500' },
+              ],
+              'headline-lg-mobile': ['24px', { lineHeight: '1.2', fontWeight: '700' }],
+              'title-md': ['18px', { lineHeight: '1.5', fontWeight: '600' }],
+              'headline-lg': ['32px', { lineHeight: '1.2', fontWeight: '700' }],
+              'body-base': ['16px', { lineHeight: '1.6', fontWeight: '400' }],
+            },
+          },
+        },
+      };
+    </script>
   </head>
-  <body>
-    <div id="root"></div>
+  <body class="bg-background text-on-surface font-body-base overflow-hidden flex h-screen flex-col">
+    <div id="root" class="contents"></div>
     <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>

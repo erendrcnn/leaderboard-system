@@ -16,6 +16,8 @@ export interface LeaderboardView {
   prizePoolCents?: number;
   /** Current week number. */
   weekNo?: number;
+  /** Total players on the leaderboard. */
+  totalPlayers?: number;
 }
 
 const BASE_URL = import.meta.env.VITE_API_URL?.replace(/\/$/, '') || '';
