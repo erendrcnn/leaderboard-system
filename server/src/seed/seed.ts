@@ -181,12 +181,15 @@ async function seed(): Promise<void> {
       [userIds, zeroBalances],
     );
 
-    // 3. Bulk Insert Redis
-    const pipeline = redis.pipeline();
-    for (let i = 0; i < chunkCount; i++) {
-      pipeline.zadd(KEYS.current, scores[i], userIds[i]);
+    // 3. Bulk Insert Redis (sub-chunked to avoid Upstash 1MB payload limit)
+    for (let i = 0; i < chunkCount; i += 10_000) {
+      const subChunkEnd = Math.min(i + 10_000, chunkCount);
+      const zaddArgs: (string | number)[] = [];
+      for (let j = i; j < subChunkEnd; j++) {
+        zaddArgs.push(scores[j], userIds[j]);
+      }
+      await redis.zadd(KEYS.current, ...zaddArgs);
     }
-    await pipeline.exec();
 
     // 4. Bulk Insert Mongo Earning Events
     const mongoEvents = [];
