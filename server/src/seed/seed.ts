@@ -7,7 +7,7 @@ import { pool, closePool } from '../db/postgres.js';
 import { connectMongo, earningEvents, ensureIndexes, closeMongo } from '../db/mongo.js';
 import { redis, KEYS } from '../redis/client.js';
 
-const PLAYER_COUNT = 10_000_000;
+const PLAYER_COUNT = 500_000;
 const CHUNK_SIZE = 50_000;
 
 function hashPassword(password: string): string {

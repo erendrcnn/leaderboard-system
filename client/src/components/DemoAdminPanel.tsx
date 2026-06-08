@@ -102,24 +102,10 @@ export function DemoAdminPanel() {
             <div className="flex gap-2 mt-2">
               <button
                 onClick={triggerTick}
-                className="flex-1 text-xs font-label-mono uppercase tracking-wider bg-surface-container-low hover:bg-surface-container border border-outline-variant/30 rounded py-1.5 transition-colors text-on-surface flex items-center justify-center gap-1"
+                className="w-full text-xs font-label-mono uppercase tracking-wider bg-surface-container-low hover:bg-surface-container border border-outline-variant/30 rounded py-1.5 transition-colors text-on-surface flex items-center justify-center gap-1"
               >
                 <span className="material-symbols-outlined text-[14px]">bolt</span>
                 Tick
-              </button>
-              <button
-                onClick={async () => {
-                  const BASE_URL = import.meta.env.VITE_API_URL?.replace(/\/$/, '') || '';
-                  try {
-                    await fetch(`${BASE_URL}/api/simulate/seed`, { method: 'POST' });
-                  } catch {
-                    console.error('Failed to seed');
-                  }
-                }}
-                className="flex-[2] text-xs font-label-mono uppercase tracking-wider bg-primary/20 hover:bg-primary/30 text-primary border border-primary/30 rounded py-1.5 transition-colors flex items-center justify-center gap-1 font-bold"
-              >
-                <span className="material-symbols-outlined text-[14px]">groups</span>
-                Seed 100
               </button>
             </div>
           </div>
