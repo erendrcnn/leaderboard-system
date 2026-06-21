@@ -14,7 +14,7 @@ jobs:
     name: Semgrep Analysis
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@v7
       - uses: semgrep/semgrep-action@v1
         with:
           config: "p/javascript p/typescript"
@@ -23,5 +23,5 @@ jobs:
     name: Bearer Analysis
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@v7
       - uses: bearer/bearer-action@v2

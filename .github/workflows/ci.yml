@@ -31,7 +31,7 @@ jobs:
       run:
         working-directory: server
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@v7
 
       - name: Set up Node 24
         uses: actions/setup-node@v5
@@ -56,7 +56,7 @@ jobs:
       run:
         working-directory: client
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@v7
 
       - name: Set up Node 24
         uses: actions/setup-node@v5
@@ -85,7 +85,7 @@ jobs:
       run:
         working-directory: server
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@v7
 
       - name: Set up Node 24
         uses: actions/setup-node@v5
@@ -108,7 +108,7 @@ jobs:
       run:
         working-directory: client
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@v7
 
       - name: Set up Node 24
         uses: actions/setup-node@v5
@@ -131,7 +131,7 @@ jobs:
     runs-on: ubuntu-latest
     needs: test-server
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@v7
 
       - name: Build server Docker image
         run: docker build -t leaderboard-server ./server
@@ -141,7 +141,7 @@ jobs:
     runs-on: ubuntu-latest
     needs: test-client
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@v7
 
       - name: Build client Docker image
         run: docker build -t leaderboard-client ./client
@@ -164,7 +164,7 @@ jobs:
   #     matrix:
   #       language: ["javascript-typescript"]
   #   steps:
-  #     - uses: actions/checkout@v5
+  #     - uses: actions/checkout@v7
   #
   #     - name: Initialize CodeQL
   #       uses: github/codeql-action/init@v3
@@ -188,7 +188,7 @@ jobs:
     runs-on: ubuntu-latest
     needs: [test-server, test-client]
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@v7
 
       - name: Set up Node 24
         uses: actions/setup-node@v5
